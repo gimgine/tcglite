@@ -11,10 +11,13 @@ export const Collections = {
   Mfas: '_mfas',
   Otps: '_otps',
   Superusers: '_superusers',
+  CardsPerDay: 'cardsPerDay',
   CollectionItems: 'collectionItems',
   Collections: 'collections',
   CollectionStats: 'collectionStats',
   Expenses: 'expenses',
+  ExpensesTax: 'expenses_tax',
+  MoneyEarnedCalculator: 'moneyEarnedCalculator',
   OrderItems: 'orderItems',
   Orders: 'orders',
   OrderStats: 'orderStats',
@@ -22,6 +25,9 @@ export const Collections = {
   PricingStrategies: 'pricingStrategies',
   Products: 'products',
   Sets: 'sets',
+  SoldCards: 'soldCards',
+  SpecialCustomers: 'specialCustomers',
+  StoreOrders: 'storeOrders',
   StorePreferences: 'storePreferences',
   StrategyRules: 'strategyRules'
 } as const;
@@ -102,6 +108,12 @@ export type SuperusersRecord = {
   verified?: boolean;
 };
 
+export type CardsPerDayRecord<TsaleDateLocal = unknown, TtotalItemsSold = unknown> = {
+  id: string;
+  saleDateLocal?: null | TsaleDateLocal;
+  totalItemsSold?: null | TtotalItemsSold;
+};
+
 export type CollectionItemsRecord = {
   collection?: RecordIdString;
   created: IsoAutoDateString;
@@ -164,6 +176,50 @@ export type ExpensesRecord = {
   type?: ExpensesTypeOptions;
   updated: IsoAutoDateString;
   url?: string;
+};
+
+export type ExpensesTaxRecord<Ttotal_spent = unknown> = {
+  id: string;
+  total_spent?: null | Ttotal_spent;
+};
+
+export type MoneyEarnedCalculatorRecord<
+  TcardsBetween5And35 = unknown,
+  TcardsOver35 = unknown,
+  TcardsUnder5 = unknown,
+  TcurrentPricingPercentMarket = unknown,
+  TcustomerShippingPaid = unknown,
+  TestimatedAverageOrderValue = unknown,
+  TestimatedMoneyMade = unknown,
+  TestimatedSaleValue = unknown,
+  ToneOunceCost = unknown,
+  TtotalCardCount = unknown,
+  TtotalFeesPaid = unknown,
+  TtotalMarketPrice = unknown,
+  TtotalOrderFees = unknown,
+  TtotalOurPrice = unknown,
+  TtotalShippingCost = unknown,
+  TtotalSpecifiedValue = unknown,
+  TtotalTransactionFees = unknown
+> = {
+  cardsBetween5And35?: null | TcardsBetween5And35;
+  cardsOver35?: null | TcardsOver35;
+  cardsUnder5?: null | TcardsUnder5;
+  currentPricingPercentMarket?: null | TcurrentPricingPercentMarket;
+  customerShippingPaid?: null | TcustomerShippingPaid;
+  estimatedAverageOrderValue?: null | TestimatedAverageOrderValue;
+  estimatedMoneyMade?: null | TestimatedMoneyMade;
+  estimatedSaleValue?: null | TestimatedSaleValue;
+  id: string;
+  oneOunceCost?: null | ToneOunceCost;
+  totalCardCount?: null | TtotalCardCount;
+  totalFeesPaid?: null | TtotalFeesPaid;
+  totalMarketPrice?: null | TtotalMarketPrice;
+  totalOrderFees?: null | TtotalOrderFees;
+  totalOurPrice?: null | TtotalOurPrice;
+  totalShippingCost?: null | TtotalShippingCost;
+  totalSpecifiedValue?: null | TtotalSpecifiedValue;
+  totalTransactionFees?: null | TtotalTransactionFees;
 };
 
 export type OrderItemsRecord = {
@@ -287,6 +343,41 @@ export type SetsRecord = {
   updated: IsoAutoDateString;
 };
 
+export type SoldCardsRecord = {
+  condition?: string;
+  firstName: string;
+  id: string;
+  lastName: string;
+  name?: string;
+  number?: string;
+  orderDate: IsoDateString;
+  quantity?: number;
+  set?: string;
+};
+
+export type SpecialCustomersRecord = {
+  firstName: string;
+  id: string;
+  lastName: string;
+  orderCount?: number;
+};
+
+export type StoreOrdersRecord<
+  Tavg_fees = unknown,
+  Tavg_profit = unknown,
+  Tavg_shipping_cost = unknown,
+  Tavg_shipping_fee = unknown,
+  Tavg_total_price = unknown
+> = {
+  avg_fees?: null | Tavg_fees;
+  avg_profit?: null | Tavg_profit;
+  avg_shipping_cost?: null | Tavg_shipping_cost;
+  avg_shipping_fee?: null | Tavg_shipping_fee;
+  avg_total_price?: null | Tavg_total_price;
+  id: string;
+  order_count?: number;
+};
+
 export type StorePreferencesRecord = {
   created: IsoAutoDateString;
   id: string;
@@ -319,6 +410,10 @@ export type ExternalauthsResponse<Texpand = unknown> = Required<ExternalauthsRec
 export type MfasResponse<Texpand = unknown> = Required<MfasRecord> & BaseSystemFields<Texpand>;
 export type OtpsResponse<Texpand = unknown> = Required<OtpsRecord> & BaseSystemFields<Texpand>;
 export type SuperusersResponse<Texpand = unknown> = Required<SuperusersRecord> & AuthSystemFields<Texpand>;
+export type CardsPerDayResponse<TsaleDateLocal = unknown, TtotalItemsSold = unknown, Texpand = unknown> = Required<
+  CardsPerDayRecord<TsaleDateLocal, TtotalItemsSold>
+> &
+  BaseSystemFields<Texpand>;
 export type CollectionItemsResponse<Texpand = unknown> = Required<CollectionItemsRecord> & BaseSystemFields<Texpand>;
 export type CollectionsResponse<Texpand = unknown> = Required<CollectionsRecord> & BaseSystemFields<Texpand>;
 export type CollectionStatsResponse<
@@ -343,6 +438,48 @@ export type CollectionStatsResponse<
 > &
   BaseSystemFields<Texpand>;
 export type ExpensesResponse<Texpand = unknown> = Required<ExpensesRecord> & BaseSystemFields<Texpand>;
+export type ExpensesTaxResponse<Ttotal_spent = unknown, Texpand = unknown> = Required<ExpensesTaxRecord<Ttotal_spent>> & BaseSystemFields<Texpand>;
+export type MoneyEarnedCalculatorResponse<
+  TcardsBetween5And35 = unknown,
+  TcardsOver35 = unknown,
+  TcardsUnder5 = unknown,
+  TcurrentPricingPercentMarket = unknown,
+  TcustomerShippingPaid = unknown,
+  TestimatedAverageOrderValue = unknown,
+  TestimatedMoneyMade = unknown,
+  TestimatedSaleValue = unknown,
+  ToneOunceCost = unknown,
+  TtotalCardCount = unknown,
+  TtotalFeesPaid = unknown,
+  TtotalMarketPrice = unknown,
+  TtotalOrderFees = unknown,
+  TtotalOurPrice = unknown,
+  TtotalShippingCost = unknown,
+  TtotalSpecifiedValue = unknown,
+  TtotalTransactionFees = unknown,
+  Texpand = unknown
+> = Required<
+  MoneyEarnedCalculatorRecord<
+    TcardsBetween5And35,
+    TcardsOver35,
+    TcardsUnder5,
+    TcurrentPricingPercentMarket,
+    TcustomerShippingPaid,
+    TestimatedAverageOrderValue,
+    TestimatedMoneyMade,
+    TestimatedSaleValue,
+    ToneOunceCost,
+    TtotalCardCount,
+    TtotalFeesPaid,
+    TtotalMarketPrice,
+    TtotalOrderFees,
+    TtotalOurPrice,
+    TtotalShippingCost,
+    TtotalSpecifiedValue,
+    TtotalTransactionFees
+  >
+> &
+  BaseSystemFields<Texpand>;
 export type OrderItemsResponse<Texpand = unknown> = Required<OrderItemsRecord> & BaseSystemFields<Texpand>;
 export type OrdersResponse<Texpand = unknown> = Required<OrdersRecord> & BaseSystemFields<Texpand>;
 export type OrderStatsResponse<Texpand = unknown> = Required<OrderStatsRecord> & BaseSystemFields<Texpand>;
@@ -350,6 +487,16 @@ export type PricingRulesResponse<Texpand = unknown> = Required<PricingRulesRecor
 export type PricingStrategiesResponse<Texpand = unknown> = Required<PricingStrategiesRecord> & BaseSystemFields<Texpand>;
 export type ProductsResponse<Texpand = unknown> = Required<ProductsRecord> & BaseSystemFields<Texpand>;
 export type SetsResponse<Texpand = unknown> = Required<SetsRecord> & BaseSystemFields<Texpand>;
+export type SoldCardsResponse<Texpand = unknown> = Required<SoldCardsRecord> & BaseSystemFields<Texpand>;
+export type SpecialCustomersResponse<Texpand = unknown> = Required<SpecialCustomersRecord> & BaseSystemFields<Texpand>;
+export type StoreOrdersResponse<
+  Tavg_fees = unknown,
+  Tavg_profit = unknown,
+  Tavg_shipping_cost = unknown,
+  Tavg_shipping_fee = unknown,
+  Tavg_total_price = unknown,
+  Texpand = unknown
+> = Required<StoreOrdersRecord<Tavg_fees, Tavg_profit, Tavg_shipping_cost, Tavg_shipping_fee, Tavg_total_price>> & BaseSystemFields<Texpand>;
 export type StorePreferencesResponse<Texpand = unknown> = Required<StorePreferencesRecord> & BaseSystemFields<Texpand>;
 export type StrategyRulesResponse<Texpand = unknown> = Required<StrategyRulesRecord> & BaseSystemFields<Texpand>;
 
@@ -361,10 +508,13 @@ export type CollectionRecords = {
   _mfas: MfasRecord;
   _otps: OtpsRecord;
   _superusers: SuperusersRecord;
+  cardsPerDay: CardsPerDayRecord;
   collectionItems: CollectionItemsRecord;
   collections: CollectionsRecord;
   collectionStats: CollectionStatsRecord;
   expenses: ExpensesRecord;
+  expenses_tax: ExpensesTaxRecord;
+  moneyEarnedCalculator: MoneyEarnedCalculatorRecord;
   orderItems: OrderItemsRecord;
   orders: OrdersRecord;
   orderStats: OrderStatsRecord;
@@ -372,6 +522,9 @@ export type CollectionRecords = {
   pricingStrategies: PricingStrategiesRecord;
   products: ProductsRecord;
   sets: SetsRecord;
+  soldCards: SoldCardsRecord;
+  specialCustomers: SpecialCustomersRecord;
+  storeOrders: StoreOrdersRecord;
   storePreferences: StorePreferencesRecord;
   strategyRules: StrategyRulesRecord;
 };
@@ -382,10 +535,13 @@ export type CollectionResponses = {
   _mfas: MfasResponse;
   _otps: OtpsResponse;
   _superusers: SuperusersResponse;
+  cardsPerDay: CardsPerDayResponse;
   collectionItems: CollectionItemsResponse;
   collections: CollectionsResponse;
   collectionStats: CollectionStatsResponse;
   expenses: ExpensesResponse;
+  expenses_tax: ExpensesTaxResponse;
+  moneyEarnedCalculator: MoneyEarnedCalculatorResponse;
   orderItems: OrderItemsResponse;
   orders: OrdersResponse;
   orderStats: OrderStatsResponse;
@@ -393,6 +549,9 @@ export type CollectionResponses = {
   pricingStrategies: PricingStrategiesResponse;
   products: ProductsResponse;
   sets: SetsResponse;
+  soldCards: SoldCardsResponse;
+  specialCustomers: SpecialCustomersResponse;
+  storeOrders: StoreOrdersResponse;
   storePreferences: StorePreferencesResponse;
   strategyRules: StrategyRulesResponse;
 };
