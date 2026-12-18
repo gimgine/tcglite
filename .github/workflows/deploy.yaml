@@ -18,17 +18,17 @@ permissions:
 env:
   APP_DIR: app
   BUILD_DIR: app/dist
-  ARTIFACT_NAME: web-dist
-  HOOKS_DIR: api/pb_hooks
-  MIGRATIONS_DIR: api/pb_migrations
   DEPLOY_DIR: pockethost-project
 
 jobs:
-  build:
-    name: Build
+  deploy:
+    name: Deploy (prod)
     runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-prod
+      cancel-in-progress: true
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.inputs.ref || github.ref }}
@@ -42,45 +42,17 @@ jobs:
         working-directory: ${{ env.APP_DIR }}
         run: npm ci
 
-      - name: Build (uses env-scoped VITE_PB_URL)
+      - name: Build frontend
         working-directory: ${{ env.APP_DIR }}
         env:
           VITE_PB_URL: ${{ secrets.VITE_PB_URL }}
         run: npm run build:prod
 
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ env.ARTIFACT_NAME }}
-          path: ${{ env.BUILD_DIR }}
-          if-no-files-found: error
-          retention-days: 7
-
-  deploy:
-    name: Deploy (prod)
-    runs-on: ubuntu-latest
-    needs: build
-    concurrency:
-      group: deploy-prod
-      cancel-in-progress: true
-    steps:
-      - name: Checkout repository sources
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.inputs.ref || github.ref }}
-
-      - name: Download build artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: ${{ env.ARTIFACT_NAME }}
-          path: ./artifact
-
       - name: Assemble PocketHost project
         run: |
           mkdir -p "$DEPLOY_DIR/pb_public"
-          cp -R ./artifact/. "$DEPLOY_DIR/pb_public/"
-          cp -R "$HOOKS_DIR" "$DEPLOY_DIR/pb_hooks"
-          cp -R "$MIGRATIONS_DIR" "$DEPLOY_DIR/pb_migrations"
+          cp -R "$BUILD_DIR/." "$DEPLOY_DIR/pb_public/"
+          cp -R api/pb_hooks api/pb_migrations api/.pocketbase "$DEPLOY_DIR/"
 
       - name: Install PocketHost CLI
         run: curl -fsSL https://pockethost.io/install.sh | sh
@@ -89,5 +61,4 @@ jobs:
         working-directory: ${{ env.DEPLOY_DIR }}
         env:
           POCKETHOST_TOKEN: ${{ secrets.POCKETHOST_TOKEN }}
-          POCKETHOST_URL: ${{ secrets.VITE_PB_URL }}
-        run: pockethost deploy "$POCKETHOST_URL" --force --restart
+        run: pockethost deploy --restart
