@@ -1,22 +1,12 @@
 # .github/workflows/deploy.yml
-name: Deploy to PocketHost (test/prod)
+name: Deploy to PocketHost (prod)
 
 on:
-  push:
-    branches:
-      - main # Auto-deploy TEST on pushes to main
-
   release:
-    types: [published] # Auto-deploy PROD on Release published
+    types: [published]
 
   workflow_dispatch:
     inputs:
-      environment:
-        description: "Where to deploy"
-        required: true
-        type: choice
-        options: [test, prod]
-
       ref:
         description: "Branch, tag, or SHA to deploy (defaults to triggering ref)"
         required: false
@@ -30,50 +20,18 @@ env:
   BUILD_DIR: app/dist
   ARTIFACT_NAME: web-dist
   HOOKS_DIR: api/pb_hooks
+  MIGRATIONS_DIR: api/pb_migrations
+  DEPLOY_DIR: pockethost-project
 
 jobs:
-  prepare:
-    name: Determine environment & ref
-    runs-on: ubuntu-latest
-    outputs:
-      env-name: ${{ steps.setenv.outputs.env }}
-      ref: ${{ steps.setref.outputs.ref }}
-    steps:
-      - id: setenv
-        shell: bash
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "env=${{ github.event.inputs.environment }}" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event_name }}" = "release" ]; then
-            echo "env=prod" >> "$GITHUB_OUTPUT"
-          elif [[ "${{ github.ref }}" == "refs/heads/main" ]]; then
-            echo "env=test" >> "$GITHUB_OUTPUT"
-          elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
-            echo "env=prod" >> "$GITHUB_OUTPUT"
-          else
-            echo "env=test" >> "$GITHUB_OUTPUT"
-          fi
-      - id: setref
-        shell: bash
-        run: |
-          REF_INPUT="${{ github.event.inputs.ref }}"
-          if [ -n "$REF_INPUT" ]; then
-            echo "ref=$REF_INPUT" >> "$GITHUB_OUTPUT"
-          else
-            echo "ref=${{ github.ref }}" >> "$GITHUB_OUTPUT"
-          fi
-
   build:
     name: Build
     runs-on: ubuntu-latest
-    needs: prepare
-    # Attach the GitHub Environment so we can read env-scoped secrets (e.g., VITE_PB_URL)
-    environment: ${{ needs.prepare.outputs.env-name }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ needs.prepare.outputs.ref }}
+          ref: ${{ github.event.inputs.ref || github.ref }}
 
       - name: Set Up Node.js
         uses: actions/setup-node@v4
@@ -87,14 +45,8 @@ jobs:
       - name: Build (uses env-scoped VITE_PB_URL)
         working-directory: ${{ env.APP_DIR }}
         env:
-          # Define VITE_PB_URL in each GitHub Environment (test/prod)
           VITE_PB_URL: ${{ secrets.VITE_PB_URL }}
-        run: |
-          if [ "${{ needs.prepare.outputs.env-name }}" = "prod" ]; then
-            npm run build:prod
-          else
-            npm run build:test
-          fi
+        run: npm run build:prod
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
@@ -105,18 +57,17 @@ jobs:
           retention-days: 7
 
   deploy:
-    name: Deploy (${{ needs.prepare.outputs.env-name }})
+    name: Deploy (prod)
     runs-on: ubuntu-latest
-    needs: [prepare, build]
-    environment: ${{ needs.prepare.outputs.env-name }} # approvals + env-scoped secrets
+    needs: build
     concurrency:
-      group: deploy-${{ needs.prepare.outputs.env-name }}
+      group: deploy-prod
       cancel-in-progress: true
     steps:
-      - name: Checkout repo (for pb_hooks)
+      - name: Checkout repository sources
         uses: actions/checkout@v4
         with:
-          ref: ${{ needs.prepare.outputs.ref }}
+          ref: ${{ github.event.inputs.ref || github.ref }}
 
       - name: Download build artifact
         uses: actions/download-artifact@v4
@@ -124,26 +75,19 @@ jobs:
           name: ${{ env.ARTIFACT_NAME }}
           path: ./artifact
 
-      # Deploy frontend to pb_public
-      - name: Deploy web (pb_public) to PocketHost via FTP
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_HOST }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          # FTP_SERVER_DIR secret should be just the PocketHost app name, e.g. "tcglite"
-          server-dir: ./${{ secrets.FTP_SERVER_DIR }}/pb_public/
-          local-dir: ./artifact/
-          dangerous-clean-slate: true
+      - name: Assemble PocketHost project
+        run: |
+          mkdir -p "$DEPLOY_DIR/pb_public"
+          cp -R ./artifact/. "$DEPLOY_DIR/pb_public/"
+          cp -R "$HOOKS_DIR" "$DEPLOY_DIR/pb_hooks"
+          cp -R "$MIGRATIONS_DIR" "$DEPLOY_DIR/pb_migrations"
 
-      # Deploy PocketBase hooks to pb_hooks
-      - name: Deploy pb_hooks to PocketHost via FTP
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_HOST }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          # Same app name, different directory
-          server-dir: ./${{ secrets.FTP_SERVER_DIR }}/pb_hooks/
-          local-dir: ./${{ env.HOOKS_DIR }}/
-          dangerous-clean-slate: true
+      - name: Install PocketHost CLI
+        run: curl -fsSL https://pockethost.io/install.sh | sh
+
+      - name: Deploy to PocketHost
+        working-directory: ${{ env.DEPLOY_DIR }}
+        env:
+          POCKETHOST_TOKEN: ${{ secrets.POCKETHOST_TOKEN }}
+          POCKETHOST_URL: ${{ secrets.VITE_PB_URL }}
+        run: pockethost deploy "$POCKETHOST_URL" --force --restart
