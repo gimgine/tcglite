@@ -163,7 +163,8 @@ export type CollectionStatsRecord<
 export const ExpensesTypeOptions = {
   cards: 'cards',
   supplies: 'supplies',
-  other: 'other'
+  other: 'other',
+  sealed: 'sealed'
 } as const;
 export type ExpensesTypeOptions = (typeof ExpensesTypeOptions)[keyof typeof ExpensesTypeOptions];
 export type ExpensesRecord = {

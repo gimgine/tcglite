@@ -231,7 +231,8 @@ const initialValues = reactive({
 const typeOptions = [
   { label: 'Cards', value: 'cards' },
   { label: 'Supplies', value: 'supplies' },
-  { label: 'Other', value: 'other' }
+  { label: 'Other', value: 'other' },
+  { label: 'Sealed', value: 'sealed' }
 ];
 
 const uploadExpenses = ref<ExpensesCsv[]>();
@@ -315,6 +316,8 @@ const getTypeClass = (type: ExpensesTypeOptions): string => {
       return 'bg-blue-200 text-blue-600';
     case ExpensesTypeOptions.other:
       return 'bg-gray-200 text-gray-600';
+    case ExpensesTypeOptions.sealed:
+      return 'bg-yellow-200 text-yellow-600';
   }
 };
 
